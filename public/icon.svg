@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <title>Echo Chess</title>
+  <defs>
+    <path id="knight" d="M30 73c2-9 10-15 17-20-6 3-12 5-18 3l-9-5c-3-2-3-5-1-8l9-12 5-13 6-6 5 7c14 1 25 8 30 19 5 10 3 23-1 35Z M21 79c0-5 5-8 11-8h36c6 0 11 3 11 8v7H21Z"/>
+  </defs>
+  <rect width="100" height="100" rx="24" fill="#769556"/>
+  <!-- The coral outline is the knight's "echo", offset behind the solid piece. -->
+  <use href="#knight" transform="translate(2 3) scale(.78)" fill="none" stroke="#df8377" stroke-width="5" stroke-linejoin="round"/>
+  <use href="#knight" transform="translate(13 12) scale(.78)" fill="#f9f9f1" stroke="#262524" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M38 31l4-2" transform="translate(13 12) scale(.78)" fill="none" stroke="#262524" stroke-width="5" stroke-linecap="round"/>
+</svg>

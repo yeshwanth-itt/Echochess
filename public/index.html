@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#161c19">
+  <meta name="description" content="A chess-inspired duel where every capture changes your piece.">
+  <title>Echo Chess — Capture. Transform. Conquer.</title>
+  <link rel="icon" href="/favicon.ico?v=2" sizes="32x32">
+  <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon.svg?v=2">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/theme.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Echo Chess home"><img class="brand-mark brand-icon" src="/icon.svg" alt="" width="39" height="39"><span>ECHO<span class="brand-light">CHESS</span><small>A MUTANT GAME OF CHESS</small></span></a>
+      <div class="top-right"><button class="sound-toggle" id="sound-toggle" aria-pressed="false" aria-label="Mute sound" title="Mute sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="speaker" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="cross" d="M16 9.5l5 5m0-5-5 5"/></svg></button><button class="text-button" id="rules-button">How to play <span>↗</span></button></div>
+    </header>
+
+    <main id="app-main" data-screen="menu">
+      <section class="intro">
+        <div><h1>Take a piece.<br><em>Become the piece.</em></h1><p class="subtitle tagline"><span>✧</span> NO KINGS. NO CHECK. JUST CLEVER MOVES.</p></div>
+      </section>
+
+      <section class="game-layout" aria-label="Game">
+        <aside class="panel setup-panel">
+          <div class="panel-heading"><span>THE MATCH</span><span>✳</span></div>
+          <h2>Choose your<br>opponent<span class="period">.</span></h2>
+          <p class="muted">Pick a side of the table and let the games begin.</p>
+          <div class="mode-list">
+            <button class="mode active" id="bot-mode"><span class="mode-icon">♞</span><span><strong>Play the bot</strong><small>A worthy little opponent</small></span><span class="mode-arrow">↗</span></button>
+            <button class="mode" id="local-mode"><span class="mode-icon local-icon">⇄</span><span><strong>Pass &amp; play</strong><small>Two players, one device</small></span><span class="mode-arrow">↗</span></button>
+            <button class="mode" id="online-mode" hidden><span class="mode-icon online-icon">◎</span><span><strong>Play a friend</strong><small>Connect with a room code</small></span><span class="mode-arrow">↗</span></button>
+          </div>
+          <div class="time-control"><div class="control-label"><span>TIME CONTROL</span><span>PER PLAYER</span></div><div class="time-choice" role="group" aria-label="Time control"><button class="time" data-minutes="3">3 min</button><button class="time active" data-minutes="5">5 min</button><button class="time" data-minutes="8">8 min</button></div></div>
+          <div id="bot-controls" class="controls"><div class="control-label"><span>YOUR SIDE</span><span>WHITE PLAYS FIRST</span></div><div class="side-choice"><button class="side active" data-side="white"><span class="side-dot white-dot"></span> White</button><button class="side" data-side="black"><span class="side-dot black-dot"></span> Black</button></div><div class="control-label"><span>DIFFICULTY</span><span id="level-hint">GOOD COMPETITION</span></div><div class="time-choice level-choice" role="group" aria-label="Bot difficulty"><button class="time level" data-level="easy">Easy</button><button class="time level active" data-level="medium">Medium</button><button class="time level" data-level="hard">Hard</button></div></div>
+          <div id="online-controls" class="controls" hidden><div class="control-label"><span>PRIVATE ROOM</span><span>PLAY ONLINE</span></div><button class="primary" id="create-room">Create a room <span>↗</span></button><div class="divider"><span>OR JOIN A FRIEND</span></div><form id="join-form"><label class="sr-only" for="room-code">Room code</label><input id="room-code" maxlength="6" autocomplete="off" placeholder="ENTER ROOM CODE" required><button class="join-button" aria-label="Join room">→</button></form><p class="small-note">Share your code with a friend on the same server.</p></div>
+          <button class="primary start-button" id="new-game">Start a new game <span>↗</span></button>
+        </aside>
+
+        <div class="board-column">
+          <div class="board-top"><button id="back-menu" class="text-button back-button">← Menu</button><h2 id="match-title">You vs. the bot</h2><button id="restart" class="icon-button" title="Start a new game" aria-label="Start a new game">↻</button></div>
+          <div class="player-bar opponent"><div class="avatar dark-avatar"><svg class="avatar-piece black" aria-hidden="true"><use href="/pieces.svg#knight"></use></svg></div><div><strong class="name-row"><span id="opponent-name">The bot</span><span class="piece-count" id="opponent-count" title="Pieces left"></span></strong><small id="opponent-subtitle">READY TO PLAY</small></div><span class="clock" id="opponent-clock" aria-label="Opponent clock">5:00</span><span class="player-indicator" id="opponent-indicator"></span></div>
+          <div class="board-frame"><div id="board" class="board" role="grid" aria-label="Chess board"></div></div>
+          <div class="player-bar"><div class="avatar light-avatar"><svg class="avatar-piece white" aria-hidden="true"><use href="/pieces.svg#pawn"></use></svg></div><div><strong class="name-row"><span id="player-name">You</span><span class="piece-count" id="player-count" title="Pieces left"></span></strong><small id="player-subtitle">WHITE PIECES</small></div><span class="clock" id="player-clock" aria-label="Your clock">5:00</span><span class="player-indicator" id="player-indicator"></span></div>
+          <div id="status" class="status" role="status" aria-live="polite"></div>
+        </div>
+
+        <aside class="right-column" hidden>
+          <div class="panel insight-panel"><div class="panel-heading"><span>THE GOLDEN RULE</span><span>✳</span></div><div class="rule-art"><svg class="rule-piece white" aria-hidden="true"><use href="/pieces.svg#knight"></use></svg><span class="art-arrow">↗</span><svg class="rule-piece black" aria-hidden="true"><use href="/pieces.svg#rook"></use></svg></div><h2>You are what<br>you <em>eat.</em></h2><p class="muted">Capture an opposing piece and your piece becomes it. Think a move ahead—or three.</p><button class="inline-link" id="rules-link">Learn the rules <span>↗</span></button></div>
+          <div class="panel moves-panel"><div class="panel-heading"><span>MOVE LOG</span><span id="move-count">00</span></div><div id="move-log" class="move-log"><div class="empty-log"><span>↗</span><p>The board is set.<br>Make your first move.</p></div></div></div>
+          <div class="tiny-caption"><span>MADE FOR CURIOUS MINDS</span><span>✳</span></div>
+        </aside>
+      </section>
+    </main>
+    <footer><span>© ECHO CHESS <span class="footer-dot">✳</span> A CHESS-INSPIRED GAME</span><span>PLAY CURIOUSLY.</span></footer>
+  </div>
+  <dialog id="rules-dialog" class="lesson-dialog" aria-labelledby="lesson-title">
+    <div class="lesson-header">
+      <button id="lesson-restart" class="lesson-icon-button" aria-label="Restart lesson">↻</button>
+      <h2 id="lesson-title">Goal</h2>
+      <button id="close-rules" class="lesson-icon-button" aria-label="Close tutorial">×</button>
+    </div>
+    <div id="lesson-board" class="lesson-board" role="grid" aria-label="Tutorial board"></div>
+    <p id="lesson-text" class="lesson-text"></p>
+    <p id="lesson-note" class="lesson-note"></p>
+    <p id="lesson-status" class="lesson-status" role="status" aria-live="polite"></p>
+    <button id="lesson-action" class="lesson-action">Show me</button>
+    <div class="lesson-progress"><div id="lesson-icons" class="lesson-icons"></div><span id="lesson-count">1/4</span></div>
+  </dialog>
+  <script type="module" src="/app.js"></script>
+  <dialog id="result-dialog" aria-labelledby="result-title">
+    <div class="dialog-header"><p class="eyebrow">MATCH COMPLETE</p><button id="close-result" class="icon-button" aria-label="Close match result">×</button></div>
+    <h2 id="result-title"></h2>
+    <p id="result-reason" class="muted"></p>
+    <dl class="result-details">
+      <div><dt>Opponent</dt><dd id="result-opponent"></dd></div>
+      <div><dt id="result-side-label">Your side</dt><dd id="result-side"></dd></div>
+      <div><dt>Total moves</dt><dd id="result-moves"></dd></div>
+      <div><dt id="result-captures-label">Your captures</dt><dd id="result-captures"></dd></div>
+      <div><dt id="result-remaining-label">Pieces left · you / opponent</dt><dd id="result-remaining"></dd></div>
+    </dl>
+    <div class="result-actions"><button id="result-menu" class="ghost-button">Menu</button><button id="result-play" class="primary">Play again</button></div>
+  </dialog>
+</body>
+</html>
