@@ -28,7 +28,7 @@ const levelNames = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 let botWorker;
 let botRequest = 0;
 try {
-  botWorker = new Worker('/bot-worker.js', { type: 'module' });
+  botWorker = new Worker(new URL('./bot-worker.js', import.meta.url), { type: 'module' });
   // If the worker cannot load, fall back to thinking on the main thread.
   botWorker.onerror = () => {
     botWorker = null;
@@ -373,7 +373,7 @@ function render() {
     symbol.toggleAttribute('hidden', !piece);
     if (piece) {
       symbol.setAttribute('class', `piece ${piece.side}`);
-      const href = `/pieces.svg#${pieceIds[piece.type]}`;
+      const href = `./pieces.svg#${pieceIds[piece.type]}`;
       if (shape.getAttribute('href') !== href) shape.setAttribute('href', href);
     }
     coordinate.hidden = col !== (playerSide === 'white' ? 0 : SIZE - 1);
@@ -541,7 +541,7 @@ function pieceIcon(side, type) {
   svg.setAttribute('class', `piece ${side}`);
   svg.setAttribute('aria-hidden', 'true');
   const use = document.createElementNS(SVG_NS, 'use');
-  use.setAttribute('href', `/pieces.svg#${pieceIds[type]}`);
+  use.setAttribute('href', `./pieces.svg#${pieceIds[type]}`);
   svg.append(use);
   return svg;
 }

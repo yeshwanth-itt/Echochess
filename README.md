@@ -26,6 +26,10 @@ npm start
 
 Open `http://localhost:3000`. Run tests with `npm test` (on Windows PowerShell, use `npm.cmd start` and `npm.cmd test` if script execution is disabled).
 
+## Publish to GitLab Pages
+
+The bot and pass & play modes run entirely in the browser, so the `public/` folder can be hosted as a static site. [.gitlab-ci.yml](.gitlab-ci.yml) runs the tests and then publishes `public/` to GitLab Pages on every push to the default branch. Asset paths are relative, so the site works from a project subpath such as `https://<user>.gitlab.io/<project>/`. Online rooms need the Node server and won't work on GitLab Pages.
+
 ## Rules in this prototype
 
 This is a playable interpretation of the supplied 6×6 setup, not a claim of exact parity with the original game's duel rules. Each new match shuffles a back rank containing a queen, a rook, a knight, and three randomly chosen bishops, rooks, or knights. Both players receive the identical formation in the same columns on opposite ends, with six pawns in front. Two impassable squares are placed independently at random within the two middle rows; they may or may not be adjacent. Online rooms generate the setup once on the server and share it with both players. White moves first; pieces move as in chess, except pawns move one square forward only. Capturing transforms the attacker into the captured piece's type, retaining its color, and a short burst of confetti pops from the square where it happens. A pawn that reaches the far rank becomes a queen. Capture all opposing pieces or leave the opponent without a legal move to win. A badge beside each player's name shows how many of their 12 pieces are left (for example `9/12`), turning red at three or fewer. Threefold repetition or 80 half-moves without a capture or pawn move is a draw. There are no kings, check, castling, or en passant.
