@@ -22,6 +22,12 @@ let generation = 0;
 let resultShown = false;
 let heardMoves = 0;
 let lastTick = null;
+const GUIDED_DONE = 'shapeshift-chess-guided-done';
+let guidedDone = (() => { try { return localStorage.getItem(GUIDED_DONE) === '1'; } catch { return false; } })();
+let guided = false;
+let coachNote = null;
+let coachTimers = [];
+let handTarget = null;
 const storedLevel = (() => { try { return localStorage.getItem('botLevel'); } catch { return null; } })();
 let botLevel = BOT_LEVELS.includes(storedLevel) ? storedLevel : 'medium';
 let matchLevel = botLevel;
@@ -74,7 +80,10 @@ function startGame() {
   disconnect();
   mode = choice;
   if (mode === 'local') playerSide = 'white';
-  matchLevel = botLevel;
+  resetCoach();
+  // A player's very first bot match is a guided game against the Easy bot.
+  guided = mode === 'bot' && !guidedDone;
+  matchLevel = guided ? 'easy' : botLevel;
   game = newGame(Math.random, minutes);
   selected = null;
   message = '';
@@ -86,6 +95,8 @@ function startGame() {
 
 function showMenu() {
   disconnect();
+  resetCoach();
+  guided = false;
   game = newGame(Math.random, minutes);
   selected = null;
   message = '';
@@ -292,6 +303,115 @@ function confetti(target) {
   Promise.all(pieces).then(() => layer.remove());
 }
 
+// Guided first game: a coach bar and an animated hand walk new players through moving and capturing.
+const lower = type => names[type].toLowerCase();
+
+function resetCoach() {
+  coachTimers.forEach(clearTimeout);
+  coachTimers = [];
+  coachNote = null;
+}
+
+function markGuidedDone() {
+  guidedDone = true;
+  try { localStorage.setItem(GUIDED_DONE, '1'); } catch {}
+}
+
+function endGuided() {
+  resetCoach();
+  guided = false;
+  markGuidedDone();
+}
+
+function celebrateCapture(move) {
+  markGuidedDone();
+  resetCoach();
+  coachNote = { text: `Shapeshift! Your ${lower(move.piece)} became a ${lower(move.result)}.`, celebrate: true };
+  coachTimers.push(setTimeout(() => {
+    coachNote = { text: 'You’ve got it! Capture every enemy piece to win.' };
+    render();
+    coachTimers.push(setTimeout(() => { endGuided(); render(); }, 3200));
+  }, 2800));
+}
+
+const PIECE_VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+
+function coachStep() {
+  if (!guided || screen !== 'game' || mode !== 'bot') return null;
+  if (game.winner) {
+    markGuidedDone();
+    return null;
+  }
+  if (coachNote) return coachNote;
+  if (!myTurn()) return { text: game.history.length ? 'Nice! Now watch the bot’s move…' : 'White moves first. Watch the bot’s move…' };
+  const mine = allMoves(game, playerSide);
+  const captures = mine.filter(move => game.board[move.to]);
+  if (captures.length) {
+    const chosen = selected !== null && captures.find(move => move.from === selected);
+    if (chosen) {
+      const from = game.board[selected].type, to = game.board[chosen.to].type;
+      const text = from === to ? `Capture it! Same type, so your ${lower(from)} stays a ${lower(to)}.`
+        : PIECE_VALUE[to] < PIECE_VALUE[from] ? `Capture it! Your ${lower(from)} becomes a ${lower(to)}. Weaker, so choose captures wisely!`
+        : `Capture it! Your ${lower(from)} becomes a ${lower(to)}.`;
+      return { text, target: chosen.to };
+    }
+    // Prefer captures that transform the piece into something stronger.
+    const score = move => {
+      const from = game.board[move.from].type, to = game.board[move.to].type;
+      return (from !== to ? 100 : 0) + PIECE_VALUE[to] * 2 - PIECE_VALUE[from];
+    };
+    const best = captures.reduce((a, b) => score(b) > score(a) ? b : a);
+    return { text: `Your ${lower(game.board[best.from].type)} can capture! Tap it.`, target: best.from };
+  }
+  if (!game.history.some(move => move.side === playerSide)) {
+    const legal = selected === null ? [] : movesFor(game, selected);
+    if (legal.length) return { text: 'Now tap a glowing square to move there.', target: legal[0] };
+    const centre = (SIZE - 1) / 2;
+    const pawn = mine.filter(move => game.board[move.from].type === 'p')
+      .sort((a, b) => Math.abs(a.from % SIZE - centre) - Math.abs(b.from % SIZE - centre))[0] || mine[0];
+    return { text: 'Your turn! Tap a piece to see where it can go.', target: pawn.from };
+  }
+  const last = game.history[game.history.length - 1];
+  if (last && last.side !== playerSide && last.captured && last.result !== last.piece) return { text: `The bot’s ${lower(last.piece)} became a ${lower(last.result)}. The rule works both ways!` };
+  return { text: 'Hunt for a capture: take a piece and you become it!' };
+}
+
+function placeHand(index) {
+  const hand = $('coach-hand');
+  const rect = squares[index].square.getBoundingClientRect();
+  const transform = `translate(${rect.left + rect.width / 2 + scrollX}px, ${rect.top + rect.height * 0.55 + scrollY}px)`;
+  if (hand.hidden) {
+    // Appear in place the first time, then glide between targets.
+    hand.style.transition = 'none';
+    hand.hidden = false;
+    hand.style.transform = transform;
+    void hand.offsetWidth;
+    hand.style.transition = '';
+  } else {
+    hand.style.transform = transform;
+  }
+  handTarget = index;
+}
+
+function updateCoach() {
+  const step = coachStep();
+  $('coach').hidden = !step;
+  $('status').hidden = Boolean(step);
+  if (step) {
+    $('coach-text').textContent = step.text;
+    $('coach').classList.toggle('celebrate', Boolean(step.celebrate));
+  }
+  if (step?.target === undefined) {
+    $('coach-hand').hidden = true;
+    handTarget = null;
+  } else {
+    placeHand(step.target);
+  }
+}
+
+addEventListener('resize', () => { if (handTarget !== null) placeHand(handTarget); });
+$('coach-skip').addEventListener('click', () => { endGuided(); render(); });
+
 const formatClock = ms => {
   const seconds = Math.ceil(ms / 1000);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -350,7 +470,7 @@ function render() {
   $('create-room').disabled = networkBusy;
   $('join-form').querySelector('button').disabled = networkBusy;
   $('restart').hidden = mode === 'online';
-  $('match-title').textContent = mode === 'bot' ? `You vs. the bot · ${levelNames[matchLevel]}` : mode === 'local' ? 'Pass & play' : session ? `Room ${session.code}` : 'A duel with a friend';
+  $('match-title').textContent = mode === 'bot' ? (guided ? 'Your first game · Guided' : `You vs. the bot · ${levelNames[matchLevel]}`) : mode === 'local' ? 'Pass & play' : session ? `Room ${session.code}` : 'A duel with a friend';
   $('opponent-name').textContent = mode === 'bot' ? `The bot · ${levelNames[matchLevel]}` : mode === 'local' ? 'Black' : 'Your opponent';
   $('player-name').textContent = mode === 'local' ? 'White' : 'You';
   for (const [id, side] of [['player-count', playerSide], ['opponent-count', opponent(playerSide)]]) {
@@ -409,6 +529,7 @@ function render() {
     const last = game.history[heardMoves - 1];
     playSound(last.captured ? 'capture' : last.result !== last.piece ? 'promote' : mode !== 'local' && last.side !== playerSide ? 'opponentMove' : 'move');
     if (last.captured) confetti(squares[last.to].square);
+    if (guided && last.captured && last.result !== last.piece && last.side === playerSide && mode === 'bot') celebrateCapture(last);
   }
   if (game.winner && !resultShown) {
     resultShown = true;
@@ -460,6 +581,7 @@ function render() {
       log.append(row);
     }
   }
+  updateCoach();
 }
 
 const chooseMode = next => {
@@ -549,7 +671,6 @@ const lessons = [
     solution: [[6, 2], [2, 14]]
   }
 ];
-const TUTORIAL_SEEN = 'echo-duel-tutorial-seen';
 let lessonIndex = 0;
 let lesson = null;
 let lessonSelected = null;
@@ -682,7 +803,6 @@ function showLessonSolution() {
 
 function closeTutorial() {
   stopDemo();
-  try { localStorage.setItem(TUTORIAL_SEEN, '1'); } catch {}
   if ($('rules-dialog').open) $('rules-dialog').close();
 }
 
@@ -701,14 +821,8 @@ $('lesson-action').addEventListener('click', () => {
 $('lesson-restart').addEventListener('click', () => startLesson(lessonIndex));
 $('close-rules').addEventListener('click', closeTutorial);
 $('rules-dialog').addEventListener('cancel', stopDemo);
-$('rules-dialog').addEventListener('close', () => {
-  stopDemo();
-  try { localStorage.setItem(TUTORIAL_SEEN, '1'); } catch {}
-});
+$('rules-dialog').addEventListener('close', stopDemo);
 for (const id of ['rules-button', 'rules-link']) $(id).addEventListener('click', openTutorial);
-let tutorialSeen = true;
-try { tutorialSeen = Boolean(localStorage.getItem(TUTORIAL_SEEN)); } catch {}
-if (!tutorialSeen) openTutorial();
 $('close-result').addEventListener('click', () => $('result-dialog').close());
 $('result-play').addEventListener('click', startGame);
 $('result-menu').addEventListener('click', showMenu);

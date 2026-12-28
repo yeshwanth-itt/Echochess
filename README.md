@@ -1,6 +1,6 @@
-# Echo Duel
+# Shapeshift Chess
 
-An independent chess-inspired prototype, not an official Echo Chess product. The start menu offers two modes: **Play the bot** (pick your side and a difficulty) and **Pass & play** (two players taking turns on one device). Choose a time control, press **Start a new game**, and the board opens; **← Menu** returns to the start screen.
+A chess-inspired game where every capture transforms your piece. The start menu offers two modes: **Play the bot** (pick your side and a difficulty) and **Pass & play** (two players taking turns on one device). Choose a time control, press **Start a new game**, and the board opens; **← Menu** returns to the start screen.
 
 Online room play (create/join with a code) is turned off for this release, so the game makes no network requests and runs as static files. The server endpoints and client code remain in place; set `ONLINE_ENABLED` to `true` in `public/app.js` to re-enable it.
 
@@ -44,7 +44,9 @@ Desktop layouts (900px wide and up) fit the viewport, with only the move log scr
 
 Each player has a chess clock: choose **3**, **5**, or **8 minutes** per player (default 5). The clocks start after White's first move. The running clock is highlighted and turns red under 30 seconds, and a player whose clock reaches zero loses ("Ran out of time"). In online rooms the creator's time control applies to both players, and the server tracks the clocks and ends the match on timeout.
 
-**How to play** opens an interactive tutorial (also shown automatically on a player's first visit). It has four 4×4 puzzle lessons — Goal, Transformation, Barriers, and Promotion — where the player captures every black piece. **Show me** plays the solution, ↻ restarts a lesson, and solving it unlocks **Next** (or **Play** on the last lesson).
+**How to play** opens an interactive tutorial. It has four 4×4 puzzle lessons — Goal, Transformation, Barriers, and Promotion — where the player captures every black piece. **Show me** plays the solution, ↻ restarts a lesson, and solving it unlocks **Next** (or **Play** on the last lesson).
+
+A player's first bot match is a **guided game** against the Easy bot. An animated hand taps and glides between squares to show how to select a piece and move it, a coach bar under the board explains each step, and the guide points out captures, preferring ones that turn a piece into something stronger. The first transforming capture triggers a "Shapeshift!" celebration, and then the guide hands over to normal play. **Skip guide** ends it at any time. Once the guide finishes, is skipped, or the match ends, later matches are normal (remembered in the browser).
 
 ## Online hosting and Poki
 

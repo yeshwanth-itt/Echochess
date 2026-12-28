@@ -355,3 +355,38 @@ html::-webkit-scrollbar, .setup-panel::-webkit-scrollbar, .move-log::-webkit-scr
 }
 
 .brand-icon { display: block; background: none; border-radius: 10px; }
+
+/* Guided first game: coach bar and animated pointing hand. */
+.coach { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #3d4a35; border: 1px solid #8ba571; color: #f5f4e8; border-radius: 3px; padding: 10px 12px; font-size: 12px; font-weight: 600; min-height: 40px; }
+.coach[hidden] { display: none; }
+.coach.celebrate { background: #5a3d35; border-color: #df8377; animation: coach-pop .45s cubic-bezier(.3, 1.6, .5, 1); }
+.coach-skip { flex-shrink: 0; background: transparent; border: 1px solid #6f7f63; border-radius: 3px; color: #c9d2bd; font-size: 10px; font-weight: 700; letter-spacing: .5px; padding: 5px 9px; }
+.coach-skip:hover { border-color: #a6bf8c; color: #fff; }
+.coach-hand { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 40; pointer-events: none; transition: transform .6s cubic-bezier(.3, .8, .3, 1); }
+.coach-hand-art { position: absolute; left: -15px; top: 0; overflow: visible; filter: drop-shadow(0 4px 6px #0008); transform-origin: 15px 2px; animation: coach-tap 1.4s ease-in-out infinite; }
+.coach-ripple { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; border: 3px solid #f5c45b; opacity: 0; animation: coach-ripple 1.4s ease-out infinite; }
+@keyframes coach-tap {
+  0%, 30%, 100% { transform: translate(6px, 12px) rotate(-8deg); }
+  50% { transform: translate(0, 0) scale(.92); }
+  62% { transform: translate(0, 0) scale(.92); }
+}
+@keyframes coach-ripple {
+  0%, 48% { opacity: 0; transform: scale(.3); }
+  52% { opacity: .95; transform: scale(.4); }
+  100% { opacity: 0; transform: scale(1.9); }
+}
+@keyframes coach-pop { from { transform: scale(.94); } to { transform: scale(1); } }
+@media (min-width: 900px) { .coach { margin-top: 4px; padding: 6px 8px; min-height: 32px; } }
+@media (prefers-reduced-motion: reduce) {
+  .coach-hand { transition: none; }
+  .coach-hand-art, .coach-ripple, .coach.celebrate { animation: none; }
+  .coach-hand-art { transform: translate(0, 0); }
+}
+@media (max-width: 420px) {
+  .brand { gap: 7px; font-size: 15px; letter-spacing: -.6px; }
+  .brand-icon { width: 32px; height: 32px; }
+  .brand small { font-size: 6px; letter-spacing: 1px; }
+  .sound-toggle { width: 30px; height: 30px; margin-right: 8px; }
+  #rules-button { white-space: nowrap; font-size: 11px; }
+  #rules-button span { margin-left: 4px; }
+}

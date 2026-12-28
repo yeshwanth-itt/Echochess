@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#161c19">
   <meta name="description" content="A chess-inspired duel where every capture changes your piece.">
-  <title>Echo Chess — Capture. Transform. Conquer.</title>
+  <title>Shapeshift Chess — Capture. Transform. Conquer.</title>
   <link rel="icon" href="./favicon.ico?v=2" sizes="32x32">
   <link rel="icon" href="./icon.svg?v=2" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon.svg?v=2">
@@ -15,7 +15,7 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="Echo Chess home"><img class="brand-mark brand-icon" src="./icon.svg" alt="" width="39" height="39"><span>ECHO<span class="brand-light">CHESS</span><small>A MUTANT GAME OF CHESS</small></span></a>
+      <a class="brand" href="./" aria-label="Shapeshift Chess home"><img class="brand-mark brand-icon" src="./icon.svg" alt="" width="39" height="39"><span>SHAPESHIFT<span class="brand-light">CHESS</span><small>A MUTANT GAME OF CHESS</small></span></a>
       <div class="top-right"><button class="sound-toggle" id="sound-toggle" aria-pressed="false" aria-label="Mute sound" title="Mute sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="speaker" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="cross" d="M16 9.5l5 5m0-5-5 5"/></svg></button><button class="text-button" id="rules-button">How to play <span>↗</span></button></div>
     </header>
 
@@ -46,6 +46,7 @@
           <div class="board-frame"><div id="board" class="board" role="grid" aria-label="Chess board"></div></div>
           <div class="player-bar"><div class="avatar light-avatar"><svg class="avatar-piece white" aria-hidden="true"><use href="./pieces.svg#pawn"></use></svg></div><div><strong class="name-row"><span id="player-name">You</span><span class="piece-count" id="player-count" title="Pieces left"></span></strong><small id="player-subtitle">WHITE PIECES</small></div><span class="clock" id="player-clock" aria-label="Your clock">5:00</span><span class="player-indicator" id="player-indicator"></span></div>
           <div id="status" class="status" role="status" aria-live="polite"></div>
+          <div id="coach" class="coach" hidden><span id="coach-text" role="status" aria-live="polite"></span><button id="coach-skip" class="coach-skip" type="button">Skip guide</button></div>
         </div>
 
         <aside class="right-column" hidden>
@@ -55,7 +56,16 @@
         </aside>
       </section>
     </main>
-    <footer><span>© ECHO CHESS <span class="footer-dot">✳</span> A CHESS-INSPIRED GAME</span><span>PLAY CURIOUSLY.</span></footer>
+    <footer><span>© SHAPESHIFT CHESS <span class="footer-dot">✳</span> A CHESS-INSPIRED GAME</span><span>PLAY CURIOUSLY.</span></footer>
+  </div>
+  <div id="coach-hand" class="coach-hand" hidden aria-hidden="true">
+    <span class="coach-ripple"></span>
+    <svg class="coach-hand-art" viewBox="0 0 40 48" width="44" height="53">
+      <defs><g id="coach-hand-shape"><rect x="9" y="1" width="10" height="27" rx="5"/><rect x="18" y="16" width="9" height="16" rx="4.5"/><rect x="26" y="18" width="9" height="16" rx="4.5"/><rect x="7" y="22" width="29" height="24" rx="10"/><rect x="1" y="25" width="9" height="16" rx="4.5" transform="rotate(-35 5.5 33)"/></g></defs>
+      <use href="#coach-hand-shape" fill="#242321" stroke="#242321" stroke-width="4" stroke-linejoin="round"/>
+      <use href="#coach-hand-shape" fill="#fff8ea"/>
+      <path d="M18.5 16.5v9M26.5 18.5v8" stroke="#c9bfa8" stroke-width="1.4" stroke-linecap="round"/>
+    </svg>
   </div>
   <dialog id="rules-dialog" class="lesson-dialog" aria-labelledby="lesson-title">
     <div class="lesson-header">

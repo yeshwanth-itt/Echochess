@@ -95,5 +95,5 @@ cleanup.unref();
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const port = Number(process.env.PORT || 3000);
-  createServer().listen(port, () => console.log(`Echo Chess running at http://localhost:${port}`));
+  createServer().listen(port, () => console.log(`Shapeshift Chess running at http://localhost:${port}`));
 }
