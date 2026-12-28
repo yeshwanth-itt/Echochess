@@ -2,7 +2,9 @@
 
 An independent chess-inspired prototype, not an official Echo Chess product. The start menu offers two modes: **Play the bot** (pick your side and a difficulty) and **Pass & play** (two players taking turns on one device). Choose a time control, press **Start a new game**, and the board opens; **← Menu** returns to the start screen.
 
-Online room play (create/join with a code) is hidden for this release. The server endpoints and client code remain in place; un-hide the `#online-mode` button in `public/index.html` to re-enable it.
+Online room play (create/join with a code) is turned off for this release, so the game makes no network requests and runs as static files. The server endpoints and client code remain in place; set `ONLINE_ENABLED` to `true` in `public/app.js` to re-enable it.
+
+Fonts (DM Sans and DM Serif Display) are bundled in `public/fonts/` under the SIL Open Font License, so the game loads nothing from third-party servers.
 
 ## Bot difficulty
 

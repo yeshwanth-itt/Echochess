@@ -2,6 +2,8 @@ import { BOT_LEVELS, SIZE, allMoves, checkTimeout, chooseBotMove, clockRemaining
 import { startMenuDuels } from './menu-duels.js';
 import { isMuted, playSound, setMuted } from './sound.js';
 
+// Online rooms need the Node server; keep this off for static hosts such as Poki and GitHub Pages.
+const ONLINE_ENABLED = false;
 const $ = id => document.getElementById(id);
 const pieceIds = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen' };
 let minutes = 5;
@@ -45,6 +47,7 @@ const activeHuman = () => mode === 'local' ? game.turn : playerSide;
 const myTurn = () => !game.winner && game.turn === activeHuman() && (mode !== 'online' || Boolean(session?.ready && !session.closed));
 
 async function api(endpoint, data = {}) {
+  if (!ONLINE_ENABLED) throw new Error('Online play is not available in this version.');
   const response = await fetch(`/api/${endpoint}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
   });
@@ -454,7 +457,10 @@ const chooseMode = next => {
 };
 $('bot-mode').addEventListener('click', () => chooseMode('bot'));
 $('local-mode').addEventListener('click', () => chooseMode('local'));
-$('online-mode').addEventListener('click', () => chooseMode('online'));
+if (ONLINE_ENABLED) {
+  $('online-mode').hidden = false;
+  $('online-mode').addEventListener('click', () => chooseMode('online'));
+}
 document.querySelectorAll('.side').forEach(button => button.addEventListener('click', () => {
   playerSide = button.dataset.side;
   render();
@@ -488,17 +494,19 @@ document.addEventListener('click', event => {
 startMenuDuels(document.querySelector('.game-layout'));
 $('restart').addEventListener('click', startGame);
 $('back-menu').addEventListener('click', showMenu);
-$('create-room').addEventListener('click', () => {
-  mode = 'online';
-  screen = 'game';
-  connect('create');
-});
-$('join-form').addEventListener('submit', event => {
-  event.preventDefault();
-  mode = 'online';
-  screen = 'game';
-  connect('join', $('room-code').value.trim().toUpperCase());
-});
+if (ONLINE_ENABLED) {
+  $('create-room').addEventListener('click', () => {
+    mode = 'online';
+    screen = 'game';
+    connect('create');
+  });
+  $('join-form').addEventListener('submit', event => {
+    event.preventDefault();
+    mode = 'online';
+    screen = 'game';
+    connect('join', $('room-code').value.trim().toUpperCase());
+  });
+}
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const LESSON_SIZE = 4;
 const lessons = [
@@ -694,6 +702,6 @@ $('close-result').addEventListener('click', () => $('result-dialog').close());
 $('result-play').addEventListener('click', startGame);
 $('result-menu').addEventListener('click', showMenu);
 window.addEventListener('pagehide', () => {
-  if (session) navigator.sendBeacon('/api/leave', new Blob([JSON.stringify({ code: session.code, token: session.token })], { type: 'application/json' }));
+  if (ONLINE_ENABLED && session) navigator.sendBeacon('/api/leave', new Blob([JSON.stringify({ code: session.code, token: session.token })], { type: 'application/json' }));
 });
 render();
