@@ -8,7 +8,7 @@ Fonts (DM Sans and DM Serif Display) are bundled in `public/fonts/` under the SI
 
 ## Bot difficulty
 
-The bot has three levels; the last choice is remembered in the browser.
+The bot has three levels; the last choice is remembered in the browser. At every level the bot takes about a second per move so it feels like it is thinking (Hard may take up to 1.5 seconds). The pause is shorter when the bot's clock is low.
 
 - **Easy** – mostly plays random moves and only sometimes grabs the best capture, so a new player should win.
 - **Medium** – looks two moves ahead (plus all follow-up captures) and sometimes picks a slightly weaker move, so it gives good competition without being perfect.

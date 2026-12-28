@@ -159,6 +159,9 @@ async function connect(endpoint, code) {
   }
 }
 
+// The bot always takes about this long per move so it feels like it is thinking.
+const BOT_THINK_MS = 1000;
+
 function scheduleBot() {
   clearTimeout(botTimer);
   if (mode !== 'bot' || game.winner || game.turn === playerSide) return;
@@ -168,8 +171,11 @@ function scheduleBot() {
     if (game.winner) return render();
     const id = ++botRequest;
     const position = game;
+    const remaining = clockRemaining(position, position.turn);
+    // Shorten the pause when the bot's clock is low so it never loses on time by waiting.
+    const readyAt = Date.now() + (remaining === null ? BOT_THINK_MS : Math.min(BOT_THINK_MS, remaining / 25));
     if (botWorker) {
-      botWorker.onmessage = ({ data }) => { if (data.id === id) applyBotMove(id, position, data.move); };
+      botWorker.onmessage = ({ data }) => { if (data.id === id) applyBotMove(id, position, data.move, readyAt); };
       try {
         botWorker.postMessage({ id, level: matchLevel, game: position });
         return;
@@ -177,12 +183,17 @@ function scheduleBot() {
         botWorker = null;
       }
     }
-    applyBotMove(id, position, chooseBotMove(position, Math.random, matchLevel));
-  }, 450);
+    applyBotMove(id, position, chooseBotMove(position, Math.random, matchLevel), readyAt);
+  }, 0);
 }
 
-function applyBotMove(id, position, move) {
+function applyBotMove(id, position, move, readyAt = 0) {
   if (id !== botRequest || game !== position || mode !== 'bot') return;
+  const wait = readyAt - Date.now();
+  if (wait > 0) {
+    botTimer = setTimeout(() => applyBotMove(id, position, move), wait);
+    return;
+  }
   game = checkTimeout(game);
   if (!game.winner && move) game = makeMove(game, move.from, move.to);
   render();
