@@ -84,7 +84,8 @@ function startGame() {
   // A player's very first bot match is a guided game against the Easy bot.
   guided = mode === 'bot' && !guidedDone;
   matchLevel = guided ? 'easy' : botLevel;
-  game = newGame(Math.random, minutes);
+  // The guided game has no clock so new players can take their time.
+  game = newGame(Math.random, guided ? null : minutes);
   selected = null;
   message = '';
   screen = 'game';
@@ -185,6 +186,7 @@ function scheduleBot() {
     const remaining = clockRemaining(position, position.turn);
     // Shorten the pause when the bot's clock is low so it never loses on time by waiting.
     const readyAt = Date.now() + (remaining === null ? BOT_THINK_MS : Math.min(BOT_THINK_MS, remaining / 25));
+    if (guided) return applyBotMove(id, position, guidedBotMove(position), readyAt);
     if (botWorker) {
       botWorker.onmessage = ({ data }) => { if (data.id === id) applyBotMove(id, position, data.move, readyAt); };
       try {
@@ -324,17 +326,56 @@ function endGuided() {
 }
 
 function celebrateCapture(move) {
-  markGuidedDone();
   resetCoach();
   coachNote = { text: `Shapeshift! Your ${lower(move.piece)} became a ${lower(move.result)}.`, celebrate: true };
-  coachTimers.push(setTimeout(() => {
-    coachNote = { text: 'You’ve got it! Capture every enemy piece to win.' };
-    render();
-    coachTimers.push(setTimeout(() => { endGuided(); render(); }, 3200));
-  }, 2800));
+  coachTimers.push(setTimeout(() => { coachNote = null; render(); }, 1800));
 }
 
 const PIECE_VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+const isCapture = (position, move) => Boolean(position.board[move.to]);
+const capturesFor = (position, side) => allMoves(position, side).filter(move => isCapture(position, move));
+
+// In the guided game the bot never captures if it can avoid it, and it walks into the player's captures
+// so the player wins quickly. It never leaves the player without a legal move.
+function guidedBotMove(position) {
+  const moves = allMoves(position);
+  const quiet = moves.filter(move => !isCapture(position, move));
+  let best = null, bestScore = -Infinity;
+  for (const move of quiet.length ? quiet : moves) {
+    const after = makeMove(position, move.from, move.to);
+    if (after.winner === position.turn || !allMoves(after, playerSide).length) continue;
+    const score = capturesFor(after, playerSide).length * 10 + Math.random();
+    if (score > bestScore) { best = move; bestScore = score; }
+  }
+  return best || moves[0];
+}
+
+let hintCache = { key: null, move: null };
+
+// The move the guide suggests: the first move is a centre pawn; then the best capture, or a sensible move.
+function guidedHint() {
+  const key = `${game.history.length}:${game.turn}`;
+  if (hintCache.key === key) return hintCache.move;
+  let move;
+  const mine = allMoves(game, playerSide);
+  const captures = mine.filter(m => isCapture(game, m));
+  if (!game.history.some(m => m.side === playerSide) && !captures.length) {
+    const centre = (SIZE - 1) / 2;
+    move = mine.filter(m => game.board[m.from].type === 'p')
+      .sort((a, b) => Math.abs(a.from % SIZE - centre) - Math.abs(b.from % SIZE - centre))[0];
+  }
+  if (!move && captures.length) {
+    // Prefer captures that turn a piece into something at least as strong, then the most valuable target.
+    const score = m => {
+      const from = game.board[m.from].type, to = game.board[m.to].type;
+      return (PIECE_VALUE[to] >= PIECE_VALUE[from] ? 100 : 0) + (from !== to ? 20 : 0) + PIECE_VALUE[to] * 2 - PIECE_VALUE[from];
+    };
+    move = captures.reduce((a, b) => score(b) > score(a) ? b : a);
+  }
+  if (!move) move = chooseBotMove(game, Math.random, 'medium') || mine[0];
+  hintCache = { key, move };
+  return move;
+}
 
 function coachStep() {
   if (!guided || screen !== 'game' || mode !== 'bot') return null;
@@ -344,36 +385,24 @@ function coachStep() {
   }
   if (coachNote) return coachNote;
   if (!myTurn()) return { text: game.history.length ? 'Nice! Now watch the bot’s move…' : 'White moves first. Watch the bot’s move…' };
-  const mine = allMoves(game, playerSide);
-  const captures = mine.filter(move => game.board[move.to]);
-  if (captures.length) {
-    const chosen = selected !== null && captures.find(move => move.from === selected);
-    if (chosen) {
-      const from = game.board[selected].type, to = game.board[chosen.to].type;
-      const text = from === to ? `Capture it! Same type, so your ${lower(from)} stays a ${lower(to)}.`
-        : PIECE_VALUE[to] < PIECE_VALUE[from] ? `Capture it! Your ${lower(from)} becomes a ${lower(to)}. Weaker, so choose captures wisely!`
-        : `Capture it! Your ${lower(from)} becomes a ${lower(to)}.`;
-      return { text, target: chosen.to };
+  const hint = guidedHint();
+  if (!hint) return { text: 'Your turn!' };
+  const piece = game.board[hint.from].type;
+  const prey = game.board[hint.to]?.type;
+  const first = !game.history.some(m => m.side === playerSide);
+  const left = game.board.filter(p => p && p.side !== playerSide).length;
+  if (selected === hint.from) {
+    if (prey) {
+      const text = piece === prey ? `Capture it! Same type, so your ${lower(piece)} stays a ${lower(prey)}.`
+        : `Capture it! Your ${lower(piece)} becomes a ${lower(prey)}.`;
+      return { text: left === 1 ? `${text} That’s the last piece!` : text, target: hint.to };
     }
-    // Prefer captures that transform the piece into something stronger.
-    const score = move => {
-      const from = game.board[move.from].type, to = game.board[move.to].type;
-      return (from !== to ? 100 : 0) + PIECE_VALUE[to] * 2 - PIECE_VALUE[from];
-    };
-    const best = captures.reduce((a, b) => score(b) > score(a) ? b : a);
-    return { text: `Your ${lower(game.board[best.from].type)} can capture! Tap it.`, target: best.from };
+    return { text: first ? 'Now tap the glowing square to move there.' : 'Move it here. The hand shows the best square.', target: hint.to };
   }
-  if (!game.history.some(move => move.side === playerSide)) {
-    const legal = selected === null ? [] : movesFor(game, selected);
-    if (legal.length) return { text: 'Now tap a glowing square to move there.', target: legal[0] };
-    const centre = (SIZE - 1) / 2;
-    const pawn = mine.filter(move => game.board[move.from].type === 'p')
-      .sort((a, b) => Math.abs(a.from % SIZE - centre) - Math.abs(b.from % SIZE - centre))[0] || mine[0];
-    return { text: 'Your turn! Tap a piece to see where it can go.', target: pawn.from };
-  }
-  const last = game.history[game.history.length - 1];
-  if (last && last.side !== playerSide && last.captured && last.result !== last.piece) return { text: `The bot’s ${lower(last.piece)} became a ${lower(last.result)}. The rule works both ways!` };
-  return { text: 'Hunt for a capture: take a piece and you become it!' };
+  if (selected !== null) return { text: 'Try this piece instead. Tap where the hand points.', target: hint.from };
+  if (prey) return { text: `Your ${lower(piece)} can capture a ${lower(prey)}! Tap it.`, target: hint.from };
+  if (first) return { text: 'Your turn! Tap the piece the hand points to.', target: hint.from };
+  return { text: `${left} enemy pieces left. Tap your ${lower(piece)} to set up the next capture.`, target: hint.from };
 }
 
 function placeHand(index) {
@@ -537,7 +566,7 @@ function render() {
     setTimeout(() => playSound(outcome), 280);
     const count = (predicate) => game.board.filter(predicate).length;
     const captures = side => game.history.filter(move => move.side === side && move.captured).length;
-    $('result-reason').textContent = game.reason;
+    $('result-reason').textContent = guided && game.winner === playerSide ? `${game.reason}. You know the rules now. Next game, pick your own difficulty!` : game.reason;
     $('result-moves').textContent = game.history.length;
     if (mode === 'local') {
       $('result-title').textContent = game.winner === 'draw' ? 'A well-fought draw.' : `${capitalize(game.winner)} wins!`;
@@ -549,8 +578,8 @@ function render() {
       $('result-remaining-label').textContent = 'Pieces left · white / black';
       $('result-remaining').textContent = `${count(piece => piece?.side === 'white')} / ${count(piece => piece?.side === 'black')}`;
     } else {
-      $('result-title').textContent = game.winner === 'draw' ? 'A well-fought draw.' : game.winner === playerSide ? 'You win!' : 'You lost this duel.';
-      $('result-opponent').textContent = mode === 'bot' ? `The bot · ${levelNames[matchLevel]}` : `Online · ${session.code}`;
+      $('result-title').textContent = guided && game.winner === playerSide ? 'You won your first game!' : game.winner === 'draw' ? 'A well-fought draw.' : game.winner === playerSide ? 'You win!' : 'You lost this duel.';
+      $('result-opponent').textContent = guided ? 'The bot · Guided game' : mode === 'bot' ? `The bot · ${levelNames[matchLevel]}` : `Online · ${session.code}`;
       $('result-side-label').textContent = 'Your side';
       $('result-side').textContent = capitalize(playerSide);
       $('result-captures-label').textContent = 'Your captures';
