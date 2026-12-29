@@ -249,7 +249,7 @@ dialog::backdrop { background: #000b; }
   .board-column { min-height: 0; display: flex; flex-direction: column; align-items: stretch; }
   .board-top { margin-bottom: 4px; flex-shrink: 0; }
   .player-bar { height: 42px; flex-shrink: 0; }
-  .board-frame { width: min(100%, calc(100dvh - 300px)); padding: 8px; align-self: center; flex-shrink: 0; }
+  .board-frame { width: min(100%, calc(100dvh - 314px)); padding: 8px; align-self: center; flex-shrink: 0; }
   .status { margin-top: 4px; padding: 8px; min-height: 32px; }
   .panel { padding: 16px; }
   .setup-panel { min-height: 0; max-height: 100%; overflow-y: auto; align-self: center; }
@@ -397,3 +397,5 @@ html::-webkit-scrollbar, .setup-panel::-webkit-scrollbar, .move-log::-webkit-scr
   #app-main[data-screen="menu"] .game-layout { margin-top: 20px; }
   #app-main[data-screen="menu"] .intro { order: 1; padding: 32px 0 4px; }
 }
+/* Keep the Menu and restart buttons clear of the header line on the game screen. */
+#app-main[data-screen="game"] .board-column { padding-top: 14px; }
