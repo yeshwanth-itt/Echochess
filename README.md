@@ -32,6 +32,8 @@ Open `http://localhost:3000`. Run tests with `npm test` (on Windows PowerShell, 
 
 The bot and pass & play modes run entirely in the browser, so the `public/` folder can be hosted as a static site. [.gitlab-ci.yml](.gitlab-ci.yml) runs the tests and then publishes `public/` to GitLab Pages on every push to the default branch. Asset paths are relative, so the site works from a project subpath such as `https://<user>.gitlab.io/<project>/`. Online rooms need the Node server and won't work on GitLab Pages.
 
+Browsers may cache files for a few minutes. When you change `style.css`, `theme.css` or `app.js`, bump the `?v=` number on their links in `public/index.html` so players get the new version immediately.
+
 ## Publish to GitHub Pages
 
 [.github/workflows/pages.yml](.github/workflows/pages.yml) runs the tests and deploys `public/` to GitHub Pages on every push to `main`. On a free GitHub plan the repository must be public. In the repository settings, open **Pages** and set **Source** to **GitHub Actions**. The site is served at `https://<user>.github.io/<repo>/`.
