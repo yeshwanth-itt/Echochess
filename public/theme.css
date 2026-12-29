@@ -391,3 +391,9 @@ html::-webkit-scrollbar, .setup-panel::-webkit-scrollbar, .move-log::-webkit-scr
   #rules-button { white-space: nowrap; font-size: 11px; }
   #rules-button span { margin-left: 4px; }
 }
+/* On phones and tablets, put the match panel first and the headline below it. */
+@media (max-width: 899px) {
+  #app-main[data-screen="menu"] { display: flex; flex-direction: column; }
+  #app-main[data-screen="menu"] .game-layout { margin-top: 20px; }
+  #app-main[data-screen="menu"] .intro { order: 1; padding: 32px 0 4px; }
+}
