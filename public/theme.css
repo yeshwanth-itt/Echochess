@@ -5,6 +5,7 @@
 
 .topbar, footer { border-color: #3a3936; }
 .brand, .text-button { color: #f0f0df; }
+.brand-light { color: #df8377; }
 .brand-mark { background: #769556; color: #f7f5e6; }
 .brand small, .edition, .intro-note, .subtitle { color: #aaa99d; }
 .edition span { background: #86a662; }
